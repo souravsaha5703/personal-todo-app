@@ -6,14 +6,5 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: true,
-    hmr: {
-      protocol: 'ws',
-      host: 'localhost',
-    },
-  },
-  build: {
-    target: 'esnext',
-    minify: 'esbuild',
-    cssMinify: true,
   },
 })
