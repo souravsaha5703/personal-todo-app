@@ -1,7 +1,7 @@
 import React from 'react';
 import type { SectionTab, ThemeMode } from '../types';
 import { formatHeaderDate } from '../utils/dateUtils';
-import { SunIcon, MoonIcon, ListCheckIcon, CalendarIcon, ClockIcon } from './Icons';
+import { SunIcon, MoonIcon, ListCheckIcon, CalendarIcon, ClockIcon, HistoryIcon } from './Icons';
 
 interface HeaderProps {
   currentTab: SectionTab;
@@ -58,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
           aria-pressed={currentTab === 'daily'}
         >
           <ListCheckIcon size={17} />
-          <span>Daily Todo</span>
+          <span>Daily</span>
           {dailyPendingCount > 0 && (
             <span className="nav-badge count-badge">{dailyPendingCount}</span>
           )}
@@ -72,7 +72,7 @@ export const Header: React.FC<HeaderProps> = ({
           aria-pressed={currentTab === 'weekly'}
         >
           <CalendarIcon size={17} />
-          <span>Weekly Tasks</span>
+          <span>Weekly</span>
           {weeklyPendingCount > 0 && (
             <span className="nav-badge count-badge">{weeklyPendingCount}</span>
           )}
@@ -86,10 +86,21 @@ export const Header: React.FC<HeaderProps> = ({
           aria-pressed={currentTab === 'tracker'}
         >
           <ClockIcon size={17} />
-          <span>Last Date Tracker</span>
+          <span>Trackers</span>
           {trackersDueCount > 0 && (
             <span className="nav-badge alert-badge">{trackersDueCount}</span>
           )}
+        </button>
+
+        <button
+          type="button"
+          className={`desktop-tab-btn ${currentTab === 'history' ? 'active' : ''}`}
+          onClick={() => onTabChange('history')}
+          aria-label="Completed task history section"
+          aria-pressed={currentTab === 'history'}
+        >
+          <HistoryIcon size={17} />
+          <span>History</span>
         </button>
       </nav>
     </header>

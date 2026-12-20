@@ -45,5 +45,5 @@ export interface LastDateTracker {
   history: TrackerHistoryEntry[];
 }
 
-export type SectionTab = 'daily' | 'weekly' | 'tracker';
+export type SectionTab = 'daily' | 'weekly' | 'tracker' | 'history';
 export type ThemeMode = 'light' | 'dark';

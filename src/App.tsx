@@ -18,6 +18,7 @@ import { BottomNav } from './components/Navigation';
 import { DailyTodos } from './components/DailyTodos';
 import { WeeklyTasks } from './components/WeeklyTasks';
 import { LastDateTrackerComponent } from './components/LastDateTracker';
+import { TaskHistory } from './components/TaskHistory';
 import { InstallPrompt } from './components/InstallPrompt';
 import './App.css';
 
@@ -90,8 +91,17 @@ export function App() {
     saveStoredDailyTodos(updated);
   };
 
-  const handleClearCompletedDaily = () => {
-    const updated = dailyTodos.filter((todo) => !todo.completed);
+  const handleClearCompletedDaily = (ids: string[]) => {
+    const idSet = new Set(ids);
+    const updated = dailyTodos.filter((todo) => !idSet.has(todo.id));
+    setDailyTodos(updated);
+    saveStoredDailyTodos(updated);
+  };
+
+  const handleClearHistory = () => {
+    const updated = dailyTodos.filter(
+      (todo) => !(todo.completed && getDaysDifference(todo.targetDate) > 0)
+    );
     setDailyTodos(updated);
     saveStoredDailyTodos(updated);
   };
@@ -206,6 +216,11 @@ export function App() {
     saveStoredTrackers(updated);
   };
 
+  // Previously completed tasks (shown in History tab)
+  const historyTodos = dailyTodos.filter(
+    (t) => t.completed && getDaysDifference(t.targetDate) > 0
+  );
+
   // Badge counts
   // Count daily tasks due today or overdue
   const dailyPendingCount = dailyTodos.filter(
@@ -264,6 +279,15 @@ export function App() {
             onEditTracker={handleEditTracker}
             onDeleteTracker={handleDeleteTracker}
             onDeleteHistoryEntry={handleDeleteHistoryEntry}
+          />
+        )}
+
+        {currentTab === 'history' && (
+          <TaskHistory
+            todos={historyTodos}
+            onRestoreTodo={handleToggleDailyTodo}
+            onDeleteTodo={handleDeleteDailyTodo}
+            onClearHistory={handleClearHistory}
           />
         )}
       </main>

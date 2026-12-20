@@ -259,7 +259,7 @@ export function saveStoredTheme(theme: ThemeMode): void {
 export function getStoredTab(): SectionTab {
   try {
     const saved = localStorage.getItem(KEYS.TAB) as SectionTab | null;
-    if (saved === 'daily' || saved === 'weekly' || saved === 'tracker') {
+    if (saved === 'daily' || saved === 'weekly' || saved === 'tracker' || saved === 'history') {
       return saved;
     }
     return 'daily';

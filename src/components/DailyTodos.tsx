@@ -16,10 +16,10 @@ interface DailyTodosProps {
   onToggleTodo: (id: string) => void;
   onDeleteTodo: (id: string) => void;
   onEditTodo: (id: string, newText: string, priority: Priority, targetDate: string) => void;
-  onClearCompleted: () => void;
+  onClearCompleted: (ids: string[]) => void;
 }
 
-type DateViewFilter = 'today' | 'tomorrow' | 'upcoming' | 'all';
+type DateViewFilter = 'today' | 'overdue' | 'tomorrow' | 'upcoming' | 'all';
 
 export const DailyTodos: React.FC<DailyTodosProps> = ({
   todos,
@@ -86,25 +86,32 @@ export const DailyTodos: React.FC<DailyTodosProps> = ({
 
   const matchesDateView = (todo: DailyTodo, view: DateViewFilter) => {
     const diff = getDaysDifference(todo.targetDate);
-    if (view === 'today') return diff >= 0;
+    if (view === 'today') return diff === 0;
+    if (view === 'overdue') return diff > 0 && !todo.completed;
     if (view === 'tomorrow') return diff === -1;
     if (view === 'upcoming') return diff < -1;
-    return true;
+    return diff <= 0; // 'all': today + future only (excludes history & previously due)
   };
 
   const dateFilteredTodos = todos.filter((t) => matchesDateView(t, dateView));
+  const sortedDateFilteredTodos =
+    dateView === 'overdue'
+      ? [...dateFilteredTodos].sort((a, b) => a.targetDate.localeCompare(b.targetDate))
+      : dateFilteredTodos;
 
   const todayActiveCount = todos.filter((t) => matchesDateView(t, 'today') && !t.completed).length;
+  const overdueActiveCount = todos.filter((t) => matchesDateView(t, 'overdue')).length;
   const tomorrowActiveCount = todos.filter((t) => matchesDateView(t, 'tomorrow') && !t.completed).length;
   const upcomingActiveCount = todos.filter((t) => matchesDateView(t, 'upcoming') && !t.completed).length;
-  const totalActiveCount = todos.filter((t) => !t.completed).length;
+  const totalActiveCount = todos.filter((t) => matchesDateView(t, 'all') && !t.completed).length;
 
   const currentViewTotal = dateFilteredTodos.length;
   const currentViewCompleted = dateFilteredTodos.filter((t) => t.completed).length;
   const currentViewActive = currentViewTotal - currentViewCompleted;
   const progressPercent = currentViewTotal === 0 ? 0 : Math.round((currentViewCompleted / currentViewTotal) * 100);
 
-  const displayedTodos = dateFilteredTodos.filter((t) => {
+  const displayedTodos = sortedDateFilteredTodos.filter((t) => {
+    if (dateView === 'overdue') return true;
     if (statusFilter === 'active') return !t.completed;
     if (statusFilter === 'completed') return t.completed;
     return true;
@@ -130,9 +137,21 @@ export const DailyTodos: React.FC<DailyTodosProps> = ({
     setEditingId(null);
   };
 
+  const handleQuickRescheduleToToday = (todo: DailyTodo, e: React.MouseEvent) => {
+    e.stopPropagation();
+    onEditTodo(todo.id, todo.text, todo.priority, todayStr);
+  };
+
   const handleQuickRescheduleToTomorrow = (todo: DailyTodo, e: React.MouseEvent) => {
     e.stopPropagation();
     onEditTodo(todo.id, todo.text, todo.priority, tomorrowStr);
+  };
+
+  const handleClearCurrentViewCompleted = () => {
+    const idsToClear = dateFilteredTodos.filter((t) => t.completed).map((t) => t.id);
+    if (idsToClear.length > 0) {
+      onClearCompleted(idsToClear);
+    }
   };
 
   return (
@@ -144,6 +163,8 @@ export const DailyTodos: React.FC<DailyTodosProps> = ({
             <h2 className="section-title">
               {dateView === 'today'
                 ? "Today's Schedule"
+                : dateView === 'overdue'
+                ? 'Previously Due'
                 : dateView === 'tomorrow'
                 ? 'Tomorrow’s Tasks'
                 : dateView === 'upcoming'
@@ -151,21 +172,29 @@ export const DailyTodos: React.FC<DailyTodosProps> = ({
                 : 'All Scheduled Todos'}
             </h2>
             <p className="section-desc">
-              {currentViewActive === 0 && currentViewTotal > 0
+              {dateView === 'overdue'
+                ? currentViewActive === 0
+                  ? 'All caught up — no overdue tasks!'
+                  : `${currentViewActive} overdue task${currentViewActive === 1 ? '' : 's'} from previous days`
+                : currentViewActive === 0 && currentViewTotal > 0
                 ? 'All tasks completed for this view! 🎉'
                 : `${currentViewActive} task${currentViewActive === 1 ? '' : 's'} remaining`}
             </p>
           </div>
-          <div className="progress-badge" aria-label={`Progress: ${progressPercent} percent`}>
-            {progressPercent}%
+          {dateView !== 'overdue' && (
+            <div className="progress-badge" aria-label={`Progress: ${progressPercent} percent`}>
+              {progressPercent}%
+            </div>
+          )}
+        </div>
+        {dateView !== 'overdue' && (
+          <div className="progress-bar-track">
+            <div
+              className="progress-bar-fill"
+              style={{ width: `${progressPercent}%` }}
+            />
           </div>
-        </div>
-        <div className="progress-bar-track">
-          <div
-            className="progress-bar-fill"
-            style={{ width: `${progressPercent}%` }}
-          />
-        </div>
+        )}
       </div>
 
       {/* Date View Switcher Tabs */}
@@ -179,6 +208,18 @@ export const DailyTodos: React.FC<DailyTodosProps> = ({
           <span>Today</span>
           {todayActiveCount > 0 && (
             <span className="pill-counter">{todayActiveCount}</span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          className={`date-view-pill ${dateView === 'overdue' ? 'active' : ''}`}
+          onClick={() => setDateView('overdue')}
+          aria-pressed={dateView === 'overdue'}
+        >
+          <span>Previously Due</span>
+          {overdueActiveCount > 0 && (
+            <span className="pill-counter alert">{overdueActiveCount}</span>
           )}
         </button>
 
@@ -220,7 +261,8 @@ export const DailyTodos: React.FC<DailyTodosProps> = ({
       </nav>
 
       {/* Add Todo Form with Mobile-Optimized Date Chooser */}
-      <form onSubmit={handleAdd} className="add-task-form" aria-label="Add task form">
+      {dateView !== 'overdue' && (
+        <form onSubmit={handleAdd} className="add-task-form" aria-label="Add task form">
         <div className="input-group">
           <label htmlFor="daily-task-input" className="sr-only">
             Task description
@@ -325,48 +367,53 @@ export const DailyTodos: React.FC<DailyTodosProps> = ({
           </div>
         </div>
       </form>
+      )}
 
       {/* Secondary Filter Bar */}
-      <div className="filter-bar">
-        <div className="filter-chips" role="group" aria-label="Filter tasks by completion status">
-          {(['all', 'active', 'completed'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              className={`filter-btn ${statusFilter === f ? 'active' : ''}`}
-              onClick={() => setStatusFilter(f)}
-              aria-pressed={statusFilter === f}
-            >
-              {f.charAt(0).toUpperCase() + f.slice(1)}
-              <span className="filter-count">
-                {f === 'all'
-                  ? currentViewTotal
-                  : f === 'active'
-                  ? currentViewActive
-                  : currentViewCompleted}
-              </span>
-            </button>
-          ))}
-        </div>
+      {dateView !== 'overdue' && (
+        <div className="filter-bar">
+          <div className="filter-chips" role="group" aria-label="Filter tasks by completion status">
+            {(['all', 'active', 'completed'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                className={`filter-btn ${statusFilter === f ? 'active' : ''}`}
+                onClick={() => setStatusFilter(f)}
+                aria-pressed={statusFilter === f}
+              >
+                {f.charAt(0).toUpperCase() + f.slice(1)}
+                <span className="filter-count">
+                  {f === 'all'
+                    ? currentViewTotal
+                    : f === 'active'
+                    ? currentViewActive
+                    : currentViewCompleted}
+                </span>
+              </button>
+            ))}
+          </div>
 
-        {currentViewCompleted > 0 && (
-          <button
-            type="button"
-            className="text-link-btn"
-            onClick={onClearCompleted}
-            aria-label="Clear all completed tasks"
-          >
-            Clear completed
-          </button>
-        )}
-      </div>
+          {currentViewCompleted > 0 && (
+            <button
+              type="button"
+              className="text-link-btn"
+              onClick={handleClearCurrentViewCompleted}
+              aria-label="Clear completed tasks in this view"
+            >
+              Clear completed
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Tasks List */}
       <div className="task-list" role="list">
         {displayedTodos.length === 0 ? (
           <div className="empty-state">
             <p className="empty-title">
-              {statusFilter === 'completed'
+              {dateView === 'overdue'
+                ? 'No previously due tasks'
+                : statusFilter === 'completed'
                 ? 'No completed tasks'
                 : statusFilter === 'active'
                 ? 'No pending tasks in this view'
@@ -377,7 +424,9 @@ export const DailyTodos: React.FC<DailyTodosProps> = ({
                 : 'No tasks scheduled'}
             </p>
             <p className="empty-subtitle">
-              {dateView === 'today'
+              {dateView === 'overdue'
+                ? 'You are all caught up on tasks from previous days.'
+                : dateView === 'today'
                 ? 'Add your daily goals above or schedule for tomorrow.'
                 : 'Plan in advance by assigning todos to any upcoming date.'}
             </p>
@@ -386,7 +435,9 @@ export const DailyTodos: React.FC<DailyTodosProps> = ({
           displayedTodos.map((todo) => {
             const isEditing = editingId === todo.id;
             const dateBadge = formatTodoDateBadge(todo.targetDate);
-            const isScheduledForToday = getDaysDifference(todo.targetDate) === 0;
+            const daysDiff = getDaysDifference(todo.targetDate);
+            const isScheduledForToday = daysDiff === 0;
+            const isOverdue = daysDiff > 0 && !todo.completed;
 
             if (isEditing) {
               return (
@@ -540,6 +591,18 @@ export const DailyTodos: React.FC<DailyTodosProps> = ({
                 </div>
 
                 <div className="task-actions">
+                  {isOverdue && (
+                    <button
+                      type="button"
+                      className="quick-move-btn"
+                      onClick={(e) => handleQuickRescheduleToToday(todo, e)}
+                      title="Move to today"
+                      aria-label={`Move "${todo.text}" to today`}
+                    >
+                      Today
+                    </button>
+                  )}
+
                   {!todo.completed && isScheduledForToday && (
                     <button
                       type="button"

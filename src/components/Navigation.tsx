@@ -1,6 +1,6 @@
 import React from 'react';
 import type { SectionTab } from '../types';
-import { ListCheckIcon, CalendarIcon, ClockIcon } from './Icons';
+import { ListCheckIcon, CalendarIcon, ClockIcon, HistoryIcon } from './Icons';
 
 interface BottomNavProps {
   currentTab: SectionTab;
@@ -65,6 +65,19 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           )}
         </div>
         <span className="nav-item-label">Trackers</span>
+      </button>
+
+      <button
+        type="button"
+        className={`bottom-nav-item ${currentTab === 'history' ? 'active' : ''}`}
+        onClick={() => onTabChange('history')}
+        aria-label="Completed task history section"
+        aria-pressed={currentTab === 'history'}
+      >
+        <div className="icon-badge-wrapper">
+          <HistoryIcon size={21} />
+        </div>
+        <span className="nav-item-label">History</span>
       </button>
     </nav>
   );
